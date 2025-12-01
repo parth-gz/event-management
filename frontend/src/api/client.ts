@@ -20,17 +20,25 @@ class ApiClient {
   private setupInterceptors() {
     // Request interceptor - add auth token
     this.client.interceptors.request.use(
-      (config: InternalAxiosRequestConfig) => {
-        const token = localStorage.getItem('token');
-        if (token && config.headers) {
-          config.headers.Authorization = `Bearer ${token}`;
-        }
-        return config;
-      },
-      (error) => {
-        return Promise.reject(error);
+  (config: InternalAxiosRequestConfig) => {
+    const token = localStorage.getItem("token");
+
+    if (token) {
+      // Ensure headers is always an AxiosHeaders instance
+      if (typeof config.headers.set !== "function") {
+        // convert plain object to AxiosHeaders
+        config.headers = axios.AxiosHeaders.from(config.headers);
       }
-    );
+
+      config.headers.set("Authorization", `Bearer ${token}`);
+    }
+
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+
 
     // Response interceptor - handle errors
     this.client.interceptors.response.use(

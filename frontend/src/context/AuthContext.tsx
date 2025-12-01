@@ -44,7 +44,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
       const response = await authService.login(credentials);
       setUser(response.user);
-      localStorage.setItem('token', response.token);
+      if (!response.token) {
+  console.error("Login response has NO token:", response);
+  toast.error("Login failed: server did not return token");
+  return;
+}
+
+localStorage.setItem("token", response.token);
+
       localStorage.setItem('user', JSON.stringify(response.user));
       toast.success('Logged in successfully!');
     } catch (error) {
