@@ -20,7 +20,20 @@ JWT_ALGORITHM = "HS256"
 JWT_EXP_HOURS = int(os.getenv("JWT_EXP_HOURS", "24"))
 
 app = Flask(__name__)
-CORS(app, supports_credentials=True)
+CORS(
+    app,
+    supports_credentials=True,
+    resources={
+        r"/api/*": {
+            "origins": "*",
+            "allow_headers": ["Content-Type", "Authorization"],
+            "expose_headers": ["Authorization"],
+            "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        }
+    },
+)
+
+
 app.config["JSON_SORT_KEYS"] = False
 
 def get_db_connection():

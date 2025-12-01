@@ -1,12 +1,7 @@
-import axios, {
-  AxiosInstance,
-  InternalAxiosRequestConfig,
-  AxiosResponse,
-} from "axios";
-import { toast } from "sonner";
+import axios, { AxiosInstance, InternalAxiosRequestConfig, AxiosResponse } from 'axios';
+import { toast } from 'sonner';
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 
 class ApiClient {
   private client: AxiosInstance;
@@ -15,29 +10,29 @@ class ApiClient {
     this.client = axios.create({
       baseURL: API_BASE_URL,
       headers: {
-        "Content-Type": "application/json",
+        'Content-Type': 'application/json',
       },
-      // IMPORTANT: Prevent axios from sending cookies (we use JWT only)
-      withCredentials: false,
     });
 
     this.setupInterceptors();
   }
 
   private setupInterceptors() {
-    // Request interceptor: attach token
+    // Request interceptor - add auth token
     this.client.interceptors.request.use(
       (config: InternalAxiosRequestConfig) => {
-        const token = localStorage.getItem("token");
+        const token = localStorage.getItem('token');
         if (token && config.headers) {
           config.headers.Authorization = `Bearer ${token}`;
         }
         return config;
       },
-      (error) => Promise.reject(error)
+      (error) => {
+        return Promise.reject(error);
+      }
     );
 
-    // Response interceptor: error handling
+    // Response interceptor - handle errors
     this.client.interceptors.response.use(
       (response: AxiosResponse) => response,
       (error) => {
@@ -46,36 +41,31 @@ class ApiClient {
 
           switch (status) {
             case 401:
-              // Token invalid or expired → logout and redirect
-              localStorage.removeItem("token");
-              localStorage.removeItem("user");
-              toast.error("Session expired. Please login again.");
-              window.location.href = "/auth/login";
+              // Unauthorized - clear token and redirect to login
+              localStorage.removeItem('token');
+              localStorage.removeItem('user');
+              window.location.href = '/auth/login';
+              toast.error('Session expired. Please login again.');
               break;
-
             case 403:
-              toast.error("You do not have permission to perform this action.");
+              toast.error('You do not have permission to perform this action.');
               break;
-
             case 404:
-              toast.error("Resource not found.");
+              toast.error('Resource not found.');
               break;
-
             case 422:
-              toast.error(data.message || "Validation error.");
+              toast.error(data.message || 'Validation error.');
               break;
-
             case 500:
-              toast.error("Server error. Please try again later.");
+              toast.error('Server error. Please try again later.');
               break;
-
             default:
-              toast.error(data.message || "An error occurred.");
+              toast.error(data.message || 'An error occurred.');
           }
         } else if (error.request) {
-          toast.error("Network error. Please check your connection.");
+          toast.error('Network error. Please check your connection.');
         } else {
-          toast.error("An unexpected error occurred.");
+          toast.error('An unexpected error occurred.');
         }
 
         return Promise.reject(error);
@@ -108,23 +98,17 @@ class ApiClient {
     return response.data;
   }
 
-  async upload<T>(
-    url: string,
-    file: File,
-    onProgress?: (progress: number) => void
-  ): Promise<T> {
+  async upload<T>(url: string, file: File, onProgress?: (progress: number) => void): Promise<T> {
     const formData = new FormData();
-    formData.append("file", file);
+    formData.append('file', file);
 
     const response = await this.client.post<T>(url, formData, {
       headers: {
-        "Content-Type": "multipart/form-data",
+        'Content-Type': 'multipart/form-data',
       },
       onUploadProgress: (progressEvent) => {
         if (onProgress && progressEvent.total) {
-          const progress = Math.round(
-            (progressEvent.loaded * 100) / progressEvent.total
-          );
+          const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
           onProgress(progress);
         }
       },
